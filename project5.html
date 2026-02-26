@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Smart Village Development Portal</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f4f4f4;
+        }
+
+        header {
+            background: #2e8b57;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+
+        nav {
+            background: #333;
+            padding: 10px;
+            text-align: center;
+        }
+
+        nav button {
+            margin: 5px;
+            padding: 8px 15px;
+            border: none;
+            background: #2e8b57;
+            color: white;
+            cursor: pointer;
+        }
+
+        section {
+            display: none;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            margin: 20px auto;
+            width: 80%;
+            border-radius: 10px;
+            box-shadow: 0 0 10px gray;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 95%;
+            padding: 8px;
+            margin: 5px;
+        }
+
+        button.submit {
+            background: #2e8b57;
+            color: white;
+            padding: 10px;
+            border: none;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            border: 1px solid black;
+            padding: 8px;
+            text-align: center;
+        }
+
+        .stat-box {
+            display: inline-block;
+            width: 30%;
+            padding: 15px;
+            margin: 10px;
+            background: #e8f5e9;
+            border-radius: 8px;
+        }
+
+        .notice {
+            background: yellow;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Smart Village Development Portal</h1>
+        <p id="welcomeUser">Login | Register | Complaint Tracking System</p>
+    </header>
+
+    <nav>
+        <button onclick="showSection('login')">Login</button>
+        <button onclick="showSection('register')">Register</button>
+        <button onclick="logout()">Logout</button>
+    </nav>
+
+    <!-- REGISTER -->
+    <section id="register">
+        <div class="container">
+            <h2>Villager Registration</h2>
+
+            <input type="text" id="regUser" placeholder="Enter Username">
+            <input type="password" id="regPass" placeholder="Enter Password">
+
+            <button class="submit" onclick="register()">Register</button>
+
+            <h3 id="regMessage"></h3>
+        </div>
+    </section>
+
+    <!-- LOGIN -->
+    <section id="login" style="display:block;">
+        <div class="container">
+            <h2>Login</h2>
+
+            <select id="role">
+                <option value="villager">Villager</option>
+                <option value="admin">Admin</option>
+            </select>
+
+            <input type="text" id="username" placeholder="Username (villager only)">
+            <input type="password" id="password" placeholder="Password">
+
+            <button class="submit" onclick="login()">Login</button>
+
+            <h3 id="loginMessage"></h3>
+        </div>
+    </section>
+
+    <!-- COMPLAINT -->
+    <section id="complaint">
+        <div class="container">
+            <h2>Complaint Registration</h2>
+
+            <div class="notice">Notification: New Water Scheme Launched!</div>
+
+            <input type="text" id="name" placeholder="Enter Name">
+            <input type="text" id="mobile" placeholder="Mobile Number">
+
+            <select id="type">
+                <option>Water Issue</option>
+                <option>Electricity Issue</option>
+                <option>Road Problem</option>
+                <option>Agriculture Problem</option>
+            </select>
+
+            <textarea id="desc" rows="4" placeholder="Describe your issue"></textarea>
+
+            <button class="submit" onclick="generateComplaint()">Submit Complaint</button>
+
+            <h3 id="tracking"></h3>
+
+        </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard">
+        <div class="container">
+
+            <h2>Admin Dashboard</h2>
+
+            <div class="stat-box">
+                <h3>Total</h3>
+                <p id="total">0</p>
+            </div>
+
+            <div class="stat-box">
+                <h3>Resolved</h3>
+                <p id="resolved">0</p>
+            </div>
+
+            <div class="stat-box">
+                <h3>Pending</h3>
+                <p id="pending">0</p>
+            </div>
+
+            <input type="text" id="search" placeholder="Search Complaint ID" onkeyup="searchComplaint()">
+
+            <table>
+                <tr>
+                    <th>ID</th>
+                    <th>User</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+                <tbody id="tableData"></tbody>
+            </table>
+
+        </div>
+    </section>
+
+    <script>
+
+        let users = [];
+        let complaints = [];
+        let currentUser = "";
+        let currentRole = "";
+
+        function showSection(id) {
+            document.getElementById("login").style.display = "none";
+            document.getElementById("register").style.display = "none";
+            document.getElementById("complaint").style.display = "none";
+            document.getElementById("dashboard").style.display = "none";
+
+            document.getElementById(id).style.display = "block";
+        }
+
+        function register() {
+
+            let u = document.getElementById("regUser").value;
+            let p = document.getElementById("regPass").value;
+
+            if (u == "" || p == "") {
+                document.getElementById("regMessage").innerHTML = "Fill all fields";
+                return;
+            }
+
+            users.push({ username: u, password: p });
+
+            document.getElementById("regMessage").innerHTML = "Registration Successful!";
+        }
+
+        function login() {
+
+            let role = document.getElementById("role").value;
+            let u = document.getElementById("username").value;
+            let p = document.getElementById("password").value;
+
+            if (role == "admin" && p == "admin123") {
+
+                currentRole = "admin";
+                currentUser = "Admin";
+
+                document.getElementById("welcomeUser").innerHTML = "Welcome Admin";
+
+                showSection("dashboard");
+
+                updateDashboard();
+
+                return;
+            }
+
+            if (role == "villager") {
+
+                let found = users.find(x => x.username == u && x.password == p);
+
+                if (found) {
+
+                    currentRole = "villager";
+                    currentUser = u;
+
+                    document.getElementById("welcomeUser").innerHTML = "Welcome " + u;
+
+                    showSection("complaint");
+
+                } else {
+
+                    document.getElementById("loginMessage").innerHTML = "Register First";
+
+                }
+
+            }
+
+        }
+
+        function generateComplaint() {
+
+            let id = "SV" + Math.floor(1000 + Math.random() * 9000);
+
+            complaints.push({
+
+                id: id,
+                user: currentUser,
+                type: document.getElementById("type").value,
+                status: "Pending"
+
+            });
+
+            document.getElementById("tracking").innerHTML = "Tracking ID: " + id;
+
+            updateDashboard();
+
+        }
+
+        function updateDashboard() {
+
+            let table = "";
+            let resolved = 0;
+
+            complaints.forEach((c, index) => {
+
+                if (c.status == "Resolved") resolved++;
+
+                table += `
+<tr>
+<td>${c.id}</td>
+<td>${c.user}</td>
+<td>${c.type}</td>
+<td>${c.status}</td>
+<td>
+<button onclick="resolve(${index})">Resolve</button>
+</td>
+</tr>
+`;
+
+            });
+
+            document.getElementById("tableData").innerHTML = table;
+
+            document.getElementById("total").innerHTML = complaints.length;
+            document.getElementById("resolved").innerHTML = resolved;
+            document.getElementById("pending").innerHTML = complaints.length - resolved;
+
+        }
+
+        function resolve(i) {
+
+            complaints[i].status = "Resolved";
+
+            updateDashboard();
+
+        }
+
+        function searchComplaint() {
+
+            let s = document.getElementById("search").value.toUpperCase();
+
+            let rows = document.getElementById("tableData").rows;
+
+            for (let i = 0; i < rows.length; i++) {
+
+                let id = rows[i].cells[0].innerHTML;
+
+                rows[i].style.display = id.includes(s) ? "" : "none";
+
+            }
+
+        }
+
+        function logout() {
+
+            currentUser = "";
+            currentRole = "";
+
+            showSection("login");
+
+        }
+
+    </script>
+
+</body>
+
+</html>
