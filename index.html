@@ -1,0 +1,425 @@
+<html>
+
+<head>
+    <title>Smart Village Development Portal</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
+            margin: 0;
+            color: white;
+        }
+
+        .container {
+            width: 420px;
+            margin: 50px auto;
+            background: white;
+            color: black;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px black;
+        }
+
+        h2,
+        h3 {
+            text-align: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .success {
+            color: green;
+            text-align: center;
+        }
+
+        .error {
+            color: red;
+            text-align: center;
+        }
+
+        .card {
+            background: #f1f1f1;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 5px;
+        }
+
+        .logout {
+            background: red;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <!-- LOGIN -->
+    <div class="container" id="loginContainer">
+
+        <h2>Smart Village Portal</h2>
+
+        <input type="text" id="loginUser" placeholder="Username">
+
+        <input type="password" id="loginPass" placeholder="Password">
+
+        <button onclick="login()">Login</button>
+
+        <button onclick="showRegister()">Register</button>
+
+        <p id="loginMsg"></p>
+
+    </div>
+
+
+    <!-- REGISTER -->
+    <div class="container hidden" id="registerContainer">
+
+        <h2>Register</h2>
+
+        <input type="text" id="regUser" placeholder="Username">
+
+        <input type="password" id="regPass" placeholder="Password">
+
+        <button onclick="register()">Register</button>
+
+        <button onclick="showLogin()">Back to Login</button>
+
+        <p id="regMsg"></p>
+
+    </div>
+
+
+    <!-- DASHBOARD -->
+    <div class="container hidden" id="dashboard">
+
+        <h2 id="welcome"></h2>
+
+        <!-- Villager Panel -->
+        <div id="villagerPanel" class="hidden">
+
+            <h3>Submit Complaint</h3>
+
+            <input type="text" id="complaintText" placeholder="Enter complaint">
+
+            <button onclick="submitComplaint()">Submit Complaint</button>
+
+            <p id="complaintMsg" class="success"></p>
+
+            <h3>Track Complaints</h3>
+
+            <input type="text" id="searchBox" placeholder="Search by Complaint ID" onkeyup="searchComplaint()">
+
+            <div id="complaintList"></div>
+
+        </div>
+
+
+        <!-- Admin Panel -->
+        <div id="adminPanel" class="hidden">
+
+            <h3>Admin Complaint Panel</h3>
+
+            <input type="text" id="adminSearch" placeholder="Search by Complaint ID" onkeyup="adminSearchComplaint()">
+
+            <div id="adminComplaintList"></div>
+
+        </div>
+
+        <button class="logout" onclick="logout()">Logout</button>
+
+    </div>
+
+
+    <script>
+
+        // USERS
+        let users = [
+            { user: "admin", pass: "admin123", role: "Admin" },
+            { user: "officer", pass: "officer123", role: "Officer" }
+        ];
+
+        // COMPLAINTS
+        let complaints = [];
+
+        let currentUser = null;
+
+
+        // SHOW REGISTER
+        function showRegister() {
+
+            document.getElementById("loginContainer").classList.add("hidden");
+
+            document.getElementById("registerContainer").classList.remove("hidden");
+
+        }
+
+
+        // SHOW LOGIN
+        function showLogin() {
+
+            document.getElementById("registerContainer").classList.add("hidden");
+
+            document.getElementById("loginContainer").classList.remove("hidden");
+
+        }
+
+
+        // REGISTER
+        function register() {
+
+            let u = regUser.value;
+            let p = regPass.value;
+
+            if (u == "" || p == "") {
+
+                regMsg.innerHTML = "Enter all details";
+                regMsg.className = "error";
+                return;
+
+            }
+
+            users.push({ user: u, pass: p, role: "Villager" });
+
+            regMsg.innerHTML = "Registered Successfully";
+            regMsg.className = "success";
+
+        }
+
+
+        // LOGIN
+        function login() {
+
+            let u = loginUser.value;
+            let p = loginPass.value;
+
+            let found = users.find(x => x.user == u && x.pass == p);
+
+            if (found) {
+
+                currentUser = found;
+
+                loginContainer.classList.add("hidden");
+
+                dashboard.classList.remove("hidden");
+
+                welcome.innerHTML = "Welcome " + found.user + " (" + found.role + ")";
+
+                if (found.role == "Admin") {
+
+                    adminPanel.classList.remove("hidden");
+
+                    showAdminComplaints();
+
+                }
+                else {
+
+                    villagerPanel.classList.remove("hidden");
+
+                    showComplaints();
+
+                }
+
+            }
+            else {
+
+                loginMsg.innerHTML = "Invalid Username or Password";
+                loginMsg.className = "error";
+
+            }
+
+        }
+
+
+        // SUBMIT COMPLAINT
+        function submitComplaint() {
+
+            let text = complaintText.value;
+
+            if (text == "") {
+
+                alert("Enter complaint");
+
+                return;
+
+            }
+
+            let id = "CMP" + Math.floor(Math.random() * 1000000);
+
+            complaints.push({
+
+                id: id,
+                user: currentUser.user,
+                text: text,
+                status: "Pending",
+                response: "No response yet"
+
+            });
+
+            complaintMsg.innerHTML = "Complaint Submitted. Tracking ID: " + id;
+
+            complaintText.value = "";
+
+            showComplaints();
+
+        }
+
+
+        // SHOW VILLAGER COMPLAINTS
+        function showComplaints() {
+
+            complaintList.innerHTML = "";
+
+            complaints
+                .filter(c => c.user == currentUser.user)
+                .forEach(c => {
+
+                    complaintList.innerHTML += `
+<div class="card">
+<b>ID:</b> ${c.id}<br>
+<b>Complaint:</b> ${c.text}<br>
+<b>Status:</b> ${c.status}<br>
+<b>Response:</b> ${c.response}
+</div>
+`;
+
+                });
+
+        }
+
+
+        // SEARCH COMPLAINT
+        function searchComplaint() {
+
+            let value = searchBox.value;
+
+            complaintList.innerHTML = "";
+
+            complaints
+                .filter(c => c.id.includes(value) && c.user == currentUser.user)
+                .forEach(c => {
+
+                    complaintList.innerHTML += `
+<div class="card">
+<b>ID:</b> ${c.id}<br>
+<b>Complaint:</b> ${c.text}<br>
+<b>Status:</b> ${c.status}<br>
+<b>Response:</b> ${c.response}
+</div>
+`;
+
+                });
+
+        }
+
+
+        // SHOW ADMIN COMPLAINTS
+        function showAdminComplaints() {
+
+            adminComplaintList.innerHTML = "";
+
+            complaints.forEach((c, index) => {
+
+                adminComplaintList.innerHTML += `
+<div class="card">
+<b>ID:</b> ${c.id}<br>
+<b>User:</b> ${c.user}<br>
+<b>Complaint:</b> ${c.text}<br>
+<b>Status:</b> ${c.status}<br>
+
+<input type="text" id="resp${index}" placeholder="Enter response">
+
+<button onclick="respond(${index})">Submit Response</button>
+</div>
+`;
+
+            });
+
+        }
+
+
+        // ADMIN SEARCH
+        function adminSearchComplaint() {
+
+            let value = adminSearch.value;
+
+            adminComplaintList.innerHTML = "";
+
+            complaints
+                .filter(c => c.id.includes(value))
+                .forEach((c, index) => {
+
+                    adminComplaintList.innerHTML += `
+<div class="card">
+<b>ID:</b> ${c.id}<br>
+<b>User:</b> ${c.user}<br>
+<b>Complaint:</b> ${c.text}<br>
+<b>Status:</b> ${c.status}<br>
+
+<input type="text" id="resp${index}" placeholder="Enter response">
+
+<button onclick="respond(${index})">Submit Response</button>
+</div>
+`;
+
+                });
+
+        }
+
+
+        // RESPOND
+        function respond(index) {
+
+            let resp = document.getElementById("resp" + index).value;
+
+            if (resp == "") {
+
+                alert("Enter response");
+
+                return;
+
+            }
+
+            complaints[index].response = resp;
+
+            complaints[index].status = "Resolved";
+
+            showAdminComplaints();
+
+        }
+
+
+        // LOGOUT
+        function logout() {
+
+            location.reload();
+
+        }
+
+    </script>
+
+</body>
+
+</html>
